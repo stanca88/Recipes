@@ -223,6 +223,9 @@ button.empty:hover{background:#f6fbec;border-color:#c8d8b1}
 .addtask{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;border:1px dashed var(--line);border-radius:18px;margin:0 0 16px;transition:background .18s}
 .addtask:hover{background:var(--gray)}
 .addtask svg{width:18px;height:18px}
+.addways{display:grid;gap:12px}
+.addways .addtask{margin:0}
+@media (min-width:600px){.addways{grid-template-columns:1fr 1fr}}
 .taskfield{position:relative;margin:0 0 16px}
 .taskfield input{width:100%;height:52px;border:1px solid var(--line);border-radius:999px;padding:0 100px 0 20px;font-size:17px;outline:none}
 .taskfield input:focus{border-color:var(--lime-ring);box-shadow:0 0 0 3px rgba(214,245,154,.9)}
@@ -1223,7 +1226,8 @@ function addPage() {
           <button class="btn btn-ink" type="submit"${a.busy ? ' disabled' : ''}>${a.busy ? '<span class="spin"></span>' : 'Import'}</button></form>
         ${a.busy ? `<div class="skel" aria-hidden="true"><i style="aspect-ratio:16/9"></i><i style="height:44px;width:70%"></i><i style="height:20px;width:40%"></i><i style="height:18px"></i><i style="height:18px;width:85%"></i><i style="height:18px;width:92%"></i></div>` : `
         <div class="or">or</div>
-        <button class="addtask" data-a="manual">${ic('edit', 1.8)}Enter it yourself</button>`}`}
+        <div class="addways"><button class="addtask" data-a="shots">${ic('image', 1.8)}From screenshots</button>
+        <button class="addtask" data-a="manual">${ic('edit', 1.8)}Enter it yourself</button></div>`}`}
     </div></div></main>`;
 }
 
@@ -1460,6 +1464,42 @@ function prepStep(ings) {
   const list = parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + (parts.length > 2 ? ',' : '') + ' and ' + parts[parts.length - 1];
   return `Get everything ready: ${list}.`;
 }
+function reviewFrom(x, url) {
+  const a = S.add;
+  const lines = (x.ingredients || []).map(t => String(t).replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const ings = lines.map(parseLine);
+  const steps = (x.directions || []).map(normStep).filter(Boolean);
+  const prep = prepStep(ings);
+  if (prep) steps.unshift({text: prep, image: ''});
+  if (!steps.length) steps.push({text: '', image: ''});
+  a.mode = 'review';
+  a.pid = uid();
+  a.d = {title: x.title || '', tag: '', time: x.time || '', serves: x.serves || 4,
+    image: x.image || x.ogImage || '', ogImage: x.ogImage && x.ogImage !== x.image ? x.ogImage : '', sourceUrl: url || '', sourceName: x.sourceName || '',
+    ings: lines.length ? lines : [''], steps};
+}
+// A recipe from screenshots: the app reads the text in each picture and fills in the recipe to review.
+function pickShots() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.style.display = 'none';
+  inp.onchange = () => { const fs = [...(inp.files || [])].slice(0, 10); inp.remove(); if (fs.length) fromShots(fs); };
+  document.body.appendChild(inp);
+  inp.click();
+}
+async function fromShots(files) {
+  const a = S.add;
+  a.err = ''; a.busy = true; render();
+  try {
+    const images = [];
+    for (const f of files) images.push({b64: await shrinkPhoto(f, 2400, .9), mime: 'image/jpeg'});
+    const r = await call('rcFromImages', S.token, images);
+    a.busy = false;
+    if (r && r.recipe) reviewFrom(r.recipe, '');
+    else a.err = 'No recipe could be read from those screenshots.';
+  } catch (e) { a.busy = false; a.err = String(e && e.message) === 'read' ? 'Those pictures couldn\u2019t be opened.' : 'Those screenshots couldn\u2019t be read. Try again.'; }
+  render();
+  window.scrollTo({top: 0});
+}
 async function doImport(url) {
   const a = S.add;
   url = (url || '').trim().replace(/^<|>$/g, '');
@@ -1471,17 +1511,7 @@ async function doImport(url) {
     const r = await call('rcImport', S.token, url);
     a.busy = false;
     if (r && r.recipe) {
-      const x = r.recipe;
-      const lines = (x.ingredients || []).map(t => String(t).replace(/\s+/g, ' ').trim()).filter(Boolean);
-      const ings = lines.map(parseLine);
-      const steps = (x.directions || []).map(normStep).filter(Boolean);
-      const prep = prepStep(ings);
-      if (prep) steps.unshift({text: prep, image: ''});
-      a.mode = 'review';
-      a.pid = uid();
-      a.d = {title: x.title || '', tag: '', time: x.time || '', serves: x.serves || 4,
-        image: x.image || x.ogImage || '', ogImage: x.ogImage && x.ogImage !== x.image ? x.ogImage : '', sourceUrl: url, sourceName: x.sourceName || '',
-        ings: lines, steps};
+      reviewFrom(r.recipe, url);
     } else {
       a.err = r && r.err === 'url' ? 'That link doesn\u2019t look right.' : 'That page couldn\u2019t be read. Try another link, or enter it yourself.';
     }
@@ -1528,6 +1558,7 @@ document.addEventListener('click', e => {
     case 'tag': S.tagF = el.dataset.v; render(); break;
     case 'toggleplan': togglePlan(id); break;
     case 'add': S.add = {mode: 'start', url: '', err: ''}; go('add'); break;
+    case 'shots': if (!S.add.busy) pickShots(); break;
     case 'manual': S.add.mode = 'manual'; S.add.err = ''; S.add.pid = uid(); S.add.d = {title: '', tag: '', time: '', serves: 4, image: '', ogImage: '', sourceUrl: '', sourceName: '', ings: [''], steps: [{text: '', image: ''}]}; render(); { const t = document.querySelector('[data-f="title"]'); if (t) t.focus(); } break;
     case 'adding': { const d = readForm(draft()); d.ings.push(''); render(); focusIng(d.ings.length - 1); break; }
     case 'rming': { const d = readForm(draft()); d.ings.splice(+el.dataset.i, 1); render(); break; }

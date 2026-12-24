@@ -1065,7 +1065,7 @@ function detailPage() {
   const ingRow = ([it, i]) => `<button class="ing" role="checkbox" aria-checked="${prog.i.includes(i)}" data-a="ing" data-i="${i}"><span class="circ">${ic('check')}</span><span class="txt">${esc(phrase(it, it.hasQty === false ? undefined : it.amount * serv / (r.serves || 4)))}${it.note ? `<span class="note">${noteSep(it.note)}${esc(it.note)}</span>` : ''}</span></button>`;
   const cU = !!S.collapsed.use, cD = !!S.collapsed.used;
   const allDone = r.directions.length && r.directions.every((_, i) => prog.d.includes(i));
-  const canSpeak = !S.noTTS || 'speechSynthesis' in window;
+  const canSpeak = 'speechSynthesis' in window;
   return `<div class="bar"><div class="wrap">
       <button class="back" data-a="back">${ic('back')}<span>Back</span></button>
       <div class="grow"></div>
@@ -1346,6 +1346,8 @@ function bestVoice() {
   return vs[0] || null;
 }
 // Steps are read by Google's natural neural voices through the app; the phone's own voice is the backup.
+// Read-aloud uses the phone's or computer's own voice. Set to true to use Google's voices (needs a key in Apps Script).
+const NEURAL_VOICE = false;
 const AUD = new Audio();
 const AC = {};
 let audTok = 0;
@@ -1374,7 +1376,7 @@ function speak(i, text) {
     Promise.resolve(AUD.play()).then(() => { if (audTok === my) { S.speakLoading = false; render(); } }).catch(() => browser());
   };
   S.speaking = i;
-  if (S.noTTS) { browser(); return; }
+  if (!NEURAL_VOICE || S.noTTS) { browser(); return; }
   S.speakLoading = true; render();
   try { AUD.onended = AUD.onerror = null; AUD.src = SILENT; Promise.resolve(AUD.play()).catch(() => {}); } catch (e) {}
   if (AC[text]) return play(AC[text]);

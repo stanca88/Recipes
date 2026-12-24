@@ -378,8 +378,16 @@ textarea.inp{min-height:160px;line-height:1.5;resize:vertical}
 .ed{padding-bottom:40px}
 .ed-photo{position:relative;margin-bottom:10px}
 .ed-photo img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover}
-.ed-photo .emo{color:var(--t);opacity:.55}
+.ed-photo .emo{width:100%;color:var(--t);opacity:.6;transition:opacity .15s}
+.ed-photo .emo:hover{opacity:.9}
 .ed-photo .emo svg{width:44px;height:44px}
+.ed-photo.drag{box-shadow:0 0 0 3px var(--lime-ring) inset}
+.ed-up{position:absolute;z-index:3;right:14px;bottom:14px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.95);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.18);transition:transform .12s,background .15s}
+.ed-up:hover{transform:scale(1.05)}
+.ed-up:active{transform:scale(.95)}
+.ed-up svg{width:20px;height:20px}
+.ed-busy{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.55);color:var(--ink);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.ed-busy .spin{width:28px;height:28px;border-width:2.5px}
 .ed-url{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:999px;background:#f5f6f5;color:var(--muted);margin:0 0 18px;transition:background .15s,box-shadow .15s}
 .ed-url svg{width:18px;height:18px}
 .ed-url input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:15px;color:var(--ink2)}
@@ -412,6 +420,9 @@ textarea.inp{min-height:160px;line-height:1.5;resize:vertical}
 .ed-step textarea{display:block;width:100%;border:0;background:none;outline:none;resize:none;overflow:hidden;font:inherit;font-size:17px;line-height:1.5;padding:2px 0}
 .ed-sacts{display:flex;flex-direction:column;gap:2px;margin-top:-4px}
 .ed-simg{margin-top:10px}
+.ed-srow{display:flex;gap:8px;align-items:center}
+.ed-srow input{flex:1;min-width:0}
+.ed-srow .ed-rm{flex:none;background:#fff}
 .ed-simg img{width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin-bottom:8px}
 .ed-simg input{width:100%;height:40px;border-radius:999px;border:0;background:#fff;padding:0 14px;font-size:14px;outline:none;color:var(--ink2)}
 .ing .note{color:var(--muted)}
@@ -508,6 +519,7 @@ const P = {
   cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.5l2.4 12.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21.5 8H6"/>',
   del: '<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path d="m18 9-6 6"/><path d="m12 9 6 6"/>',
   arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L5 21"/>',
 };
 const ic = (n, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -1102,7 +1114,7 @@ const draft = () => S.view === 'add' ? S.add && S.add.d : S.editing;
 function editor(d) {
   const ingNames = d.ings.map(t => parseLine(t).name);
   return `<div class="ed">
-    <div class="hero-img ed-photo"><div class="emo">${ic('image', 1.4)}</div>${d.image ? `<img src="${esc(d.image)}" alt="" referrerpolicy="no-referrer" data-alt="${esc(d.ogImage || '')}" onerror="imgFail(this)">` : ''}</div>
+    <div class="hero-img ed-photo" data-drop="main"><button type="button" class="emo" data-a="upphoto" data-t="main" aria-label="Upload photo">${ic('camera', 1.3)}</button>${d.image ? `<img src="${esc(d.image)}" alt="" referrerpolicy="no-referrer" data-alt="${esc(d.ogImage || '')}" onerror="imgFail(this)">` : ''}${d.image ? `<button type="button" class="ed-up" data-a="upphoto" data-t="main" aria-label="Upload a different photo">${ic('camera', 1.8)}</button>` : ''}${S.uploading === 'main' ? '<div class="ed-busy"><span class="spin"></span></div>' : ''}</div>
     <label class="ed-url">${ic('image', 1.8)}<span class="vh">Photo link</span><input data-f="image" value="${esc(d.image)}" placeholder="Photo link" inputmode="url" autocomplete="off"></label>
     <textarea class="ed-title auto" data-f="title" rows="1" placeholder="Recipe name" aria-label="Recipe name">${esc(d.title)}</textarea>
     <div class="ed-meta">
@@ -1120,7 +1132,7 @@ function editor(d) {
     <h2 class="ed-h">Directions</h2>
     <div class="ed-list">${d.steps.map((st, i) => `<div class="ed-step"><span class="num">${i + 1}</span>
       <div><textarea class="auto" data-s="${i}" data-sf="text" rows="1" aria-label="Step ${i + 1}">${esc(st.text)}</textarea>
-      ${st.image || st.showImg ? `<div class="ed-simg">${st.image ? `<img src="${esc(st.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<input data-s="${i}" data-sf="image" value="${esc(st.image)}" placeholder="Step photo link" aria-label="Step ${i + 1} photo link" inputmode="url" autocomplete="off"></div>` : ''}</div>
+      ${st.image || st.showImg ? `<div class="ed-simg">${st.image ? `<img src="${esc(st.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<div class="ed-srow"><button type="button" class="ed-rm" data-a="upphoto" data-t="${i}" aria-label="Upload a photo for step ${i + 1}">${S.uploading === String(i) ? '<span class="spin"></span>' : ic('camera')}</button><input data-s="${i}" data-sf="image" value="${esc(st.image)}" placeholder="Step photo link" aria-label="Step ${i + 1} photo link" inputmode="url" autocomplete="off"></div></div>` : ''}</div>
       <div class="ed-sacts">${st.image || st.showImg ? '' : `<button type="button" class="ed-rm" data-a="stepimg" data-i="${i}" aria-label="Add a photo to step ${i + 1}">${ic('image')}</button>`}<button type="button" class="ed-rm" data-a="rmstep" data-i="${i}" aria-label="Remove step ${i + 1}">${ic('x')}</button></div></div>`).join('')}
       <button type="button" class="ed-add" data-a="addstep">${ic('plus')}Add step</button></div>
   </div>`;
@@ -1134,6 +1146,60 @@ function imgFail(el) {
   } else el.remove();
 }
 window.imgFail = imgFail;
+// Photos added by hand: picked from the phone's photos or camera, or a computer, then made smaller before upload.
+function pickPhoto(target) {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.style.display = 'none';
+  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) uploadPhoto(f, target); };
+  document.body.appendChild(inp);
+  inp.click();
+}
+function shrinkPhoto(file, max = 1800, q = .86) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', q).split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('read')); };
+    img.src = url;
+  });
+}
+async function uploadPhoto(file, target) {
+  if (!/^image\//i.test(file.type || 'image/')) return toast('That file isn\u2019t a photo.');
+  readForm(draft());
+  S.uploading = String(target); render();
+  try {
+    const b64 = await shrinkPhoto(file);
+    const r = await call('rcUpload', S.token, b64, 'image/jpeg');
+    if (!r || !r.url) throw new Error(r && r.err || 'upload');
+    const d = readForm(draft());
+    if (d) {
+      if (target === 'main') { d.image = r.url; d.ogImage = ''; }
+      else if (d.steps[+target]) { d.steps[+target].image = r.url; d.steps[+target].showImg = true; }
+    }
+  } catch (e) {
+    toast(String(e && e.message) === 'read' ? 'That photo couldn\u2019t be opened.' : 'The photo didn\u2019t upload. Try again.');
+  }
+  S.uploading = null; render();
+}
+document.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('[data-drop]'); if (z) { e.preventDefault(); z.classList.add('drag'); } });
+document.addEventListener('dragleave', e => { const z = e.target.closest && e.target.closest('[data-drop]'); if (z) z.classList.remove('drag'); });
+document.addEventListener('drop', e => {
+  const z = e.target.closest && e.target.closest('[data-drop]');
+  if (!z) return;
+  e.preventDefault(); z.classList.remove('drag');
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f && !S.uploading) uploadPhoto(f, z.dataset.drop);
+});
 function editPage(r) {
   const d = S.editing;
   return `<div class="bar"><div class="wrap">
@@ -1463,6 +1529,7 @@ document.addEventListener('click', e => {
     case 'manual': S.add.mode = 'manual'; S.add.err = ''; S.add.pid = uid(); S.add.d = {title: '', tag: '', time: '', serves: 4, image: '', ogImage: '', sourceUrl: '', sourceName: '', ings: [''], steps: [{text: '', image: ''}]}; render(); { const t = document.querySelector('[data-f="title"]'); if (t) t.focus(); } break;
     case 'adding': { const d = readForm(draft()); d.ings.push(''); render(); focusIng(d.ings.length - 1); break; }
     case 'rming': { const d = readForm(draft()); d.ings.splice(+el.dataset.i, 1); render(); break; }
+    case 'upphoto': if (!S.uploading) pickPhoto(el.dataset.t); break;
     case 'stepimg': { const d = readForm(draft()); d.steps[+el.dataset.i].showImg = true; render(); const f = document.querySelector(`[data-s="${el.dataset.i}"][data-sf="image"]`); if (f) f.focus(); break; }
     case 'dtab': S.dtab = el.dataset.v; stopSpeaking(); { const t = document.getElementById('track'); if (t) { t.classList.toggle('dir', S.dtab === 'dir'); } } setTimeout(render, 380); document.querySelectorAll('.dpivot .pivot').forEach(p => p.dataset.i = S.dtab === 'dir' ? 1 : 0); break;
     case 'ing': case 'step': {

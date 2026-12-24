@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cameron Family Recipes</title>
+<title>Recipes</title>
 <meta name="description" content="Family recipes, weekly meal planning, and one simple shopping list.">
-<meta name="application-name" content="Cameron">
-<meta name="apple-mobile-web-app-title" content="Cameron">
+<meta name="application-name" content="Recipes">
+<meta name="apple-mobile-web-app-title" content="Recipes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ffffff">
@@ -443,7 +443,7 @@ textarea.inp{min-height:160px;line-height:1.5;resize:vertical}
 </style>
 </head>
 <body>
-<div id="app"><div class="loading"><svg class="mark" viewBox="0 0 64 64" aria-label="Cameron"><use href="#i-logo"/></svg></div></div>
+<div id="app"><div class="loading"><svg class="mark" viewBox="0 0 64 64" aria-label="Recipes"><use href="#i-logo"/></svg></div></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
@@ -903,7 +903,7 @@ function shell() {
   <header class="hero">
     <div class="bg">${imgs.map((s, i) => `<img src="${esc(s)}" alt="" referrerpolicy="no-referrer" class="${i === heroI % Math.max(1, imgs.length) ? 'on' : ''}" onerror="this.remove()">`).join('')}</div>
     <div class="wrap hero-top">
-      <div class="brand">${logo()}<span class="long">Cameron Family Table</span><span class="short">Cameron</span></div>
+      <div class="brand">${logo()}<span class="long">Recipes</span><span class="short">Recipes</span></div>
       <button class="me-btn" data-a="settings" aria-label="Family and settings">${esc((S.me.name || '?')[0])}</button>
     </div>
     <div class="wrap hero-mid">
@@ -1155,7 +1155,7 @@ function renderSignIn() {
   const si = S.signin || (S.signin = {who: null, pin: '', step: 'enter', first: '', msg: ''});
   const tint = ['#d6f59a', '#fde8d5', '#dcecf2', '#efe4f7', '#fff1b8'];
   if (!si.who) {
-    $app.innerHTML = `<div class="signin">${logo('mark')}<h1>Cameron Family Table</h1>
+    $app.innerHTML = `<div class="signin">${logo('mark')}<h1>Recipes</h1>
       <div class="people">${S.people.map((p, i) => `<button class="person" data-a="pick" data-id="${esc(p.id)}"><span class="avatar" style="background:${tint[i % tint.length]}">${esc(p.name[0])}</span><span>${esc(p.name)}</span></button>`).join('')}</div></div>`;
     return;
   }

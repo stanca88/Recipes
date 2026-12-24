@@ -124,6 +124,13 @@ img{display:block}
 .controls.stuck .seg button:hover{color:var(--ink)}
 .seg button[aria-selected="true"]{color:var(--ink)!important}
 .seg svg{width:18px;height:18px}
+@media (max-width:419px){
+  .controls .wrap{gap:8px}
+  .week{padding:0 12px 0 14px;gap:6px}
+  .week > svg:first-child{display:none}
+  .seg button{min-width:76px;padding:0 12px}
+  .seg button svg{display:none}
+}
 .badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:rgba(255,255,255,.28);color:#fff}
 .controls.stuck .seg svg{width:18px;height:18px}
 .badge{background:#cfd5d1;color:#fff}
@@ -265,14 +272,17 @@ button.empty:hover{background:#f6fbec;border-color:#c8d8b1}
 .chip{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font-size:13px;letter-spacing:.04em;text-transform:uppercase;background:#fff;transition:background .15s,border-color .15s}
 .chip:hover{border-color:#bfc6c1}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
-.rgrid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rgrid{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:600px){.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:720px){.rgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}}
 @media (min-width:1040px){.rgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .rcard{position:relative;border-radius:22px;background:var(--s);padding:8px;text-align:left;transition:box-shadow .2s}
 .rcard:hover{box-shadow:0 12px 30px -18px rgba(17,22,19,.45)}
-.rcard .ph{aspect-ratio:4/3;border-radius:16px}
+.rcard .ph{aspect-ratio:16/10;border-radius:16px}
+@media (min-width:600px){.rcard .ph{aspect-ratio:4/3}}
 .rcard .meta{padding:10px 6px 6px}
-.rcard .ttl{font-size:18px;margin:7px 0 5px}
+.rcard .ttl{font-size:22px;margin:8px 0 6px}
+@media (min-width:600px){.rcard .ttl{font-size:18px}}
 @media (min-width:720px){.rcard .ttl{font-size:20px}}
 .rcard .time{font-size:13px}
 .plus{position:absolute;z-index:3;top:14px;right:14px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.95);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.14);transition:background .18s,transform .12s}
@@ -434,6 +444,7 @@ textarea.inp{min-height:160px;line-height:1.5;resize:vertical}
 .toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%);z-index:80;background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.2);animation:up .25s var(--ease);max-width:calc(100% - 40px)}
 .refresh{position:fixed;right:18px;bottom:calc(18px + var(--safe-b));z-index:40;width:48px;height:48px;border-radius:50%;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px -12px rgba(0,0,0,.35);transition:transform .15s}
 .refresh:hover{transform:rotate(-30deg)}
+@media (max-width:719px){.refresh{display:none}}
 .refresh svg{width:20px;height:20px}
 .refresh.busy svg{animation:spin .8s linear infinite}
 .loading{min-height:100vh;display:flex;align-items:center;justify-content:center}
@@ -894,7 +905,7 @@ function heroImages() {
   return [...new Set(fromPlan.length >= 2 ? fromPlan : all)].slice(0, 8);
 }
 function shell() {
-  const k = wk(), count = planned(k).length, imgs = heroImages();
+  const k = wk(), imgs = heroImages();
   const tabI = S.view === 'shop' ? 1 : 0;
   const weekSel = S.view === 'history'
     ? `<span>History</span>`
@@ -920,7 +931,7 @@ function shell() {
       </label>
       <div class="seg" role="tablist" data-i="${S.view === 'history' ? -1 : tabI}">
         ${S.view === 'history' ? '' : '<span class="pill"></span>'}
-        <button role="tab" data-a="tab" data-v="plan" aria-selected="${S.view === 'plan'}">${ic('hat', 1.7)}Plan${count ? `<span class="badge">${count}</span>` : ''}</button>
+        <button role="tab" data-a="tab" data-v="plan" aria-selected="${S.view === 'plan'}">${ic('hat', 1.7)}Plan</button>
         <button role="tab" data-a="tab" data-v="shop" aria-selected="${S.view === 'shop'}">${ic('cart', 1.7)}Shop</button>
       </div>
     </div></div>
@@ -935,11 +946,11 @@ function planView() {
   const todo = meals.filter(m => !m.done), done = meals.filter(m => m.done);
   const col = !!S.collapsed.done;
   return `
-  <section aria-label="To make"><h2 class="h2">To make <small>(${todo.length})</small></h2>
+  <section aria-label="To make"><h2 class="h2">To make</h2>
     ${todo.length ? `<div class="grid">${todo.map(mealCard).join('')}</div>` : `<p class="empty">All planned dinners are done.</p>`}
   </section>
   <button class="addmore" data-a="recipes">${ic('plus')}Add another recipe</button>
-  ${done.length ? `<section aria-label="Done" style="margin-top:36px" class="${col ? 'collapsed' : ''}"><h2 class="h2"><button data-a="collapse" data-k="done" aria-expanded="${!col}">${ic('chev')}<span>Done</span> <small>(${done.length})</small></button></h2>${col ? '' : `<div class="grid">${done.map(mealCard).join('')}</div>`}</section>` : ''}`;
+  ${done.length ? `<section aria-label="Done" style="margin-top:36px" class="${col ? 'collapsed' : ''}"><h2 class="h2"><button data-a="collapse" data-k="done" aria-expanded="${!col}">${ic('chev')}<span>Done</span></button></h2>${col ? '' : `<div class="grid">${done.map(mealCard).join('')}</div>`}</section>` : ''}`;
 }
 function mealCard(m) {
   const r = m.r;
@@ -973,7 +984,7 @@ function mealsList() {
   const cats = [...new Set(items.map(x => x.category))];
   return `<div class="cols">${cats.map(c => {
     const list = items.filter(x => x.category === c), left = list.filter(x => !checks[x.key]).length, col = !!S.collapsed['c:' + c];
-    return `<section class="cat${col ? ' collapsed' : ''}"><button class="cat-h" data-a="collapse" data-k="c:${esc(c)}" aria-expanded="${!col}"><span>${esc(c)} <em>${left}</em></span>${ic('chev')}</button>
+    return `<section class="cat${col ? ' collapsed' : ''}"><button class="cat-h" data-a="collapse" data-k="c:${esc(c)}" aria-expanded="${!col}"><span>${esc(c)}</span>${ic('chev')}</button>
       <div class="rows">${list.map(x => `<button class="row" role="checkbox" aria-checked="${!!checks[x.key]}" data-a="check" data-k="${esc(x.key)}"><span class="circ">${ic('check')}</span><span class="txt">${esc(phrase(x))}</span></button>`).join('')}</div></section>`;
   }).join('')}</div>`;
 }
@@ -981,7 +992,7 @@ function globalView() {
   const g = globals(), get = g.filter(x => !x.done), got = g.filter(x => x.done);
   const group = (title, key, list) => {
     const col = !!S.collapsed[key];
-    return `<section class="cat${col ? ' collapsed' : ''}"><button class="cat-h" data-a="collapse" data-k="${key}" aria-expanded="${!col}"><span>${title} <em>${list.length}</em></span>${ic('chev')}</button>
+    return `<section class="cat${col ? ' collapsed' : ''}"><button class="cat-h" data-a="collapse" data-k="${key}" aria-expanded="${!col}"><span>${title}</span>${ic('chev')}</button>
       <div class="rows">${list.map(x => `<div class="row" role="checkbox" aria-checked="${!!x.done}" data-a="gtoggle" data-id="${esc(x.id)}" tabindex="0"><span class="circ">${ic('check')}</span><span class="txt">${esc(x.name)}</span><button class="rm" data-a="gremove" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">${ic('x')}</button></div>`).join('')}</div></section>`;
   };
   return `<div class="gwrap">
@@ -1013,7 +1024,7 @@ function recipesPage() {
       <button class="tb ink always" data-a="add">${ic('plus')}<span class="lbl">Add recipe</span></button>
     </div></div>
     <main style="padding-top:6px"><div class="wrap">
-      <div class="pagehead"><h1>Recipes</h1><span>${all.length}</span></div>
+      <div class="pagehead"><h1>Recipes</h1></div>
       ${tags.length > 1 ? `<div class="chips" role="group" aria-label="Cuisine"><button class="chip" data-a="tag" data-v="" aria-pressed="${!S.tagF}">All</button>${tags.map(t => `<button class="chip" data-a="tag" data-v="${esc(t)}" aria-pressed="${S.tagF === t}">${esc(t)}</button>`).join('')}</div>` : ''}
       ${list.length ? `<div class="rgrid">${list.map(r => {
         const on = !!plan[r.id];
@@ -1062,11 +1073,11 @@ function detailPage() {
         <button role="tab" aria-selected="${S.dtab === 'dir'}" data-a="dtab" data-v="dir">Directions</button></div></div>
       <div class="slider"><div class="track${S.dtab === 'dir' ? ' dir' : ''}" id="track">
         <section aria-hidden="${S.dtab === 'dir'}">
-          <button class="sech${cU ? ' collapsed' : ''}" data-a="collapse" data-k="use" aria-expanded="${!cU}">${ic('chev')}To use <small>(${toUse.length})</small></button>
+          <button class="sech${cU ? ' collapsed' : ''}" data-a="collapse" data-k="use" aria-expanded="${!cU}">${ic('chev')}To use</button>
           ${cU ? '' : toUse.map(ingRow).join('')}
-          <div style="height:14px"></div>
-          <button class="sech${cD ? ' collapsed' : ''}" data-a="collapse" data-k="used" aria-expanded="${!cD}">${ic('chev')}Used <small>(${used.length})</small></button>
-          ${cD ? '' : used.length ? used.map(ingRow).join('') : '<p class="used-empty">Nothing used yet</p>'}
+          ${used.length ? `<div style="height:14px"></div>
+          <button class="sech${cD ? ' collapsed' : ''}" data-a="collapse" data-k="used" aria-expanded="${!cD}">${ic('chev')}Used</button>
+          ${cD ? '' : used.map(ingRow).join('')}` : ''}
         </section>
         <section aria-hidden="${S.dtab !== 'dir'}">
           ${r.directions.map((s, i) => { const on = prog.d.includes(i); return `<div class="step${on ? ' on' : ''}">
